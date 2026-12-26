@@ -1,4 +1,4 @@
-const CACHE = "songsar-hisab-v6";
+const CACHE = "songsar-hisab-v8";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {

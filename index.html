@@ -181,6 +181,9 @@ nav .on{color:var(--c)}nav .on span{background:color-mix(in srgb,var(--c) 22%,tr
 .parts button{border:1.5px solid color-mix(in srgb,var(--c) 40%,transparent);background:color-mix(in srgb,var(--c) 12%,var(--card));border-radius:16px;padding:10px 6px;min-height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .parts span{font-size:12px;font-weight:700;line-height:1.35}.parts b{font-size:13px}
 .parts button.on{background:var(--c);color:#fff;border-color:transparent}
+[data-hold]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.pw{-webkit-text-security:disc}
+.vl{border-top:1px solid var(--line);padding:6px 0}.vr{display:flex;gap:6px;margin-top:8px}.vr input{flex:1;min-width:0;padding:8px 10px}
 </style>
 </head>
 <body>
@@ -263,8 +266,8 @@ const greet=()=>{const h=new Date().getHours();const g=h<4?"শুভ রাত�
 /* ---------- sheet ---------- */
 let SH=null,shHist=false;
 function openSheet(o){SH=o;$("#sht").textContent=o.title;o.repaint=()=>{const sc=$("#shc").scrollTop;$("#shc").innerHTML=o.paint();$("#shc").scrollTop=sc};o.repaint();$("#sh").classList.add("show");if(!shHist){try{history.pushState({sh:1},"");shHist=true}catch(e){}}}
-function closeSheet(){$("#sh").classList.remove("show");SH=null;if(shHist){shHist=false;try{history.back()}catch(e){}}}
-window.addEventListener("popstate",e=>{if(!shHist&&S.tab==="cat"&&!(e.state&&e.state.cat)){S.tab="home";render();return}if(shHist){shHist=false;$("#sh").classList.remove("show");SH=null}});
+function closeSheet(){$("#sh").classList.remove("show");$("#shc").innerHTML="";SH=null;if(shHist){shHist=false;try{history.back()}catch(e){}}}
+window.addEventListener("popstate",e=>{if(!shHist&&S.tab==="cat"&&!(e.state&&e.state.cat)){S.tab="home";render();return}if(shHist){shHist=false;$("#sh").classList.remove("show");$("#shc").innerHTML="";SH=null}});
 const chips=(k,list,cur,lab)=>'<div class="ch">'+list.map(c=>'<button style="--c:'+(k==="c"&&EXP.indexOf(c)>=0?colorOf(c):"#6d28d9")+'" class="'+(c===cur?"on":"")+'" data-act="sf" data-k="'+k+'" data-v="'+E(c)+'">'+E(lab?lab(c):c)+'</button>').join("")+'</div>';
 const val=id=>{const e=document.getElementById(id);return e?e.value:""};
 const needOne=()=>{if(D.cur==="all"){toast("আগে একটা সংসার বেছে নাও");return false}return true};
@@ -300,7 +303,7 @@ function vCat(){
  const list=other?EXP.slice(MAIN).map(cname):parts(k),part=list.indexOf(S.part)>=0?S.part:"";
  const all=part?whole.filter(r=>keyOf(r)===part):whole,cur=srt(all.filter(inMon));
  const tot={};whole.filter(inMon).forEach(r=>{const p=keyOf(r);if(p)tot[p]=(tot[p]||0)+r.a});
- let h='<div class="top"><button class="back" data-act="back" aria-label="ফিরে যাও">‹</button><div style="flex:1"><div class="hi">খরচের খাত</div><h1>'+icon(k)+' '+E(name)+'</h1></div></div>'+seg()+mpick();
+ let h='<div class="top"><button class="back" data-act="back" aria-label="ফিরে যাও">‹</button><div style="flex:1"'+(k.indexOf("👤")===0?" data-hold":"")+'><div class="hi">খরচের খাত</div><h1>'+icon(k)+' '+E(name)+'</h1></div></div>'+seg()+mpick();
  h+='<div class="hero" style="background:linear-gradient(135deg,'+col+',color-mix(in srgb,'+col+' 65%,#000))"><small>এই মাসে '+E(part||name)+'</small><div class="big">'+M(sum(cur,"exp"))+'</div><div class="pills"><span>'+bn(cur.length)+'টি হিসাব</span><span>সব মাস মিলিয়ে '+M(sum(all,"exp"))+'</span></div></div>';
  h+='<div class="sec">ভেতরের অংশ'+(other?"":' <button class="mini" data-act="editParts">✏️ যোগ / বাদ</button>')+'</div><div class="parts" style="--c:'+col+'"><button class="'+(part?"":"on")+'" data-act="part" data-v=""><span>সব</span><b>'+M(sum(whole.filter(inMon),"exp"))+'</b></button>'+list.map(p=>'<button class="'+(p===part?"on":"")+'" data-act="part" data-v="'+E(p)+'"><span>'+E(p)+'</span><b>'+M(tot[p]||0)+'</b></button>').join("")+'</div>';
  if(D.cur!=="all")h+='<button class="addc" style="background:'+col+'" data-act="add">＋ '+(part&&!other?E(part)+" — ":"")+'নতুন খরচ লেখো</button>';
@@ -310,15 +313,21 @@ function vCat(){
  Object.keys(g).sort().reverse().forEach(d=>{h+='<div class="dh"><span>'+dstr(d)+'</span><span>'+M(sum(g[d],"exp"))+'</span></div><div class="card" style="padding:4px 14px">'+g[d].map(rowHtml).join("")+'</div>'});
  return h;
 }
+function totalCard(l){
+ const due=D.vaultDue||0,x=due?allH():l,tI=sum(x,"inc"),tE=sum(x,"exp"),tot=tI-tE;
+ const m=v=>(v<0?"−":"")+M(Math.abs(v));
+ if(!due)return '<div class="card" style="text-align:center"><small>সব মাস মিলিয়ে</small><div style="margin-top:4px;font-size:13px">আয় <b>'+M(tI)+'</b> · ব্যয় <b>'+M(tE)+'</b> · হাতে <b class="'+(tot<0?"bad":"")+'">'+m(tot)+'</b></div></div>';
+ return '<div class="card"><div class="h">💰 সব মিলিয়ে মোট<span class="'+(tot<0?"bad":"")+'">'+m(tot)+'</span></div><div class="g3" style="grid-template-columns:1fr 1fr;margin:0"><div><small>হাতে আছে</small><b class="'+(tot-due<0?"bad":"")+'">'+m(tot-due)+'</b></div><div><small>🔒 অন্য জমা</small><b>'+M(due)+'</b></div></div></div>';
+}
 function vHome(){
  const l=L(),cur=l.filter(inMon),inc=sum(cur,"inc"),ex=sum(cur,"exp"),bal=inc-ex;
  const pex=sum(l.filter(r=>r.d.slice(0,7)===mshift(S.mon,-1)),"exp");
  const isNow=S.mon===today().slice(0,7),days=isNow?+today().slice(8):dim(S.mon);
  const cs=catTotals(cur),bud=D.cur==="all"?0:Object.values(HS().budget).reduce((s,x)=>s+x,0);
- const tI=sum(l,"inc"),tE=sum(l,"exp");
  let h=hdr(true);
  if(l.length>=10&&(!D.lastBk||(Date.now()-new Date(D.lastBk).getTime())>30*864e5))h+='<div class="nudge">⚠️ <span>ব্যাকআপ নেওয়া নেই। ফোন হারালে হিসাব হারাবে।</span><button data-act="bkSave">ব্যাকআপ নাও</button></div>';
  h+='<div class="hero '+(bal<0?"neg":"")+'"><small>'+(bal<0?"এই মাসে ঘাটতি":"এই মাসে বাকি")+'</small><div class="big">'+(bal<0?"−":"")+M(Math.abs(bal))+'</div><div class="pills"><span>⬇ আয় '+M(inc)+'</span><span>⬆ ব্যয় '+M(ex)+'</span></div>'+(inc>0?'<div class="sr">সঞ্চয়ের হার <b>'+(bal<0?"−":"")+bn(Math.abs(Math.round(bal/inc*100)))+'%</b></div>':"")+'</div>';
+ if(D.vaultDue)h+=totalCard(l);
  h+=tiles(cur);
  if(bud>0){const p=ex/bud*100,cl=p>100?"bad":p>80?"mid":"";h+='<div class="card"><div class="h"><span>🎯 মাসের বাজেট</span><span style="font-size:13px">'+M(bud)+'</span></div><div class="pb '+cl+'"><u style="width:'+Math.min(100,p)+'%"></u></div><div class="crs"><span>খরচ হয়েছে '+bn(Math.round(p))+'%</span><span class="'+(p>100?"bad":"")+'">'+(p>100?M(ex-bud)+" ছাড়িয়েছে":M(bud-ex)+" বাকি")+'</span></div></div>'}
  let tr='<b>—</b>';if(pex>0){const df=Math.round((ex-pex)/pex*100);tr='<b class="'+(df>0?"up":"dn2")+'">'+(df>0?"↑ ":"↓ ")+bn(Math.abs(df))+'%</b>'}
@@ -326,7 +335,7 @@ function vHome(){
  if(cs.length){h+='<div class="card"><div class="h">কোন খাতে কত খরচ</div><div class="dwrap">'+donut(cs,ex)+'<div class="dl">'+cs.slice(0,5).map(([c,v])=>'<div><i style="background:'+colorOf(c)+'"></i><span>'+E(icon(c)+" "+cname(c))+'</span><b>'+bn(Math.round(v/ex*100))+'%</b></div>').join("")+(cs.length>5?'<small>আরও '+bn(cs.length-5)+'টি খাত…</small>':"")+'</div></div></div>'}
  const rc=srt(cur).slice(0,5);
  h+='<div class="card"><div class="h"><span>সাম্প্রতিক হিসাব</span><button class="mini" data-act="tab" data-t="list">সব দেখো</button></div>'+(rc.length?rc.map(rowHtml).join(""):'<div style="text-align:center;color:var(--mut);font-size:13px;padding:10px">এই মাসে কিছু লেখা হয়নি। নিচের ＋ চাপো।</div>')+'</div>';
- h+='<div class="card" style="text-align:center"><small>সব মাস মিলিয়ে</small><div style="margin-top:4px;font-size:13px">আয় <b>'+M(tI)+'</b> · ব্যয় <b>'+M(tE)+'</b> · হাতে <b class="'+(tI-tE<0?"bad":"")+'">'+(tI-tE<0?"−":"")+M(Math.abs(tI-tE))+'</b></div></div>';
+ if(!D.vaultDue)h+=totalCard(l);
  return h;
 }
 
@@ -524,6 +533,41 @@ function pinSheet(){
   save(){SH.grab();const p=en(f.p);if(!/^\d{4}$/.test(p)){toast("৪টি অঙ্ক দাও");return false}D.pin=hash(p);sv();toast("🔒 PIN চালু হয়েছে")}});
 }
 
+/* ---------- secret loan book (encrypted; key lives only while the sheet is open) ---------- */
+const b64=u=>{let t="";new Uint8Array(u).forEach(c=>t+=String.fromCharCode(c));return btoa(t)};
+const unb=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const passNorm=p=>String(p).replace(/[০-৯]/g,x=>"০১২৩৪৫৬৭৮৯".indexOf(x)).normalize("NFC");
+async function vKey(pass,salt){const m=await crypto.subtle.importKey("raw",new TextEncoder().encode(passNorm(pass)),"PBKDF2",false,["deriveKey"]);
+ return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:310000,hash:"SHA-256"},m,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+const vDue=l=>l.reduce((s,d)=>s+d.a-d.paid,0);
+async function vWrite(V){const iv=crypto.getRandomValues(new Uint8Array(12));
+ const data=await crypto.subtle.encrypt({name:"AES-GCM",iv},V.key,new TextEncoder().encode(JSON.stringify(V.list)));
+ D.vault={salt:b64(V.salt),iv:b64(iv),data:b64(data)};D.vaultDue=vDue(V.list);sv();render()}
+const pwIn=(id,ph)=>'<input id="'+id+'" class="pw" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+ph+'" style="margin-bottom:8px">';
+function vPaint(){
+ const V=SH;
+ if(!V.key){const isNew=!D.vault;
+  return (isNew?'<small>প্রথমবার: এই খাতার জন্য আলাদা পাসওয়ার্ড দাও (কমপক্ষে ৬টি অক্ষর বা অঙ্ক)। ভুলে গেলে এই হিসাব আর ফেরত পাওয়া যাবে না।</small>':'<small>গোপন খাতার পাসওয়ার্ড দাও</small>')+'<div style="margin-top:10px">'+pwIn("v1","পাসওয়ার্ড")+(isNew?pwIn("v2","আবার লেখো"):"")+'</div><div class="acts"><button class="pr" data-act="vOpen">🔓 '+(isNew?"চালু করো":"খোলো")+'</button></div>'}
+ const rem=d=>d.a-d.paid,g={};V.list.forEach(d=>(g[ikey(d.who)]=g[ikey(d.who)]||[]).push(d));
+ const groups=Object.values(g).sort((a,b)=>b.reduce((s,d)=>s+rem(d),0)-a.reduce((s,d)=>s+rem(d),0));
+ let h='<div class="card" style="text-align:center"><small>মোট পাওনা আছে</small><div class="big" style="margin:0">'+M(V.list.reduce((s,d)=>s+rem(d),0))+'</div></div>';
+ h+='<div class="card"><div class="h">＋ নতুন ধার দিলাম</div><input id="vW" type="text" maxlength="40" autocomplete="off" placeholder="কাকে দিলাম" value="'+E(V.f.who)+'" style="margin-bottom:8px"><input id="vA" type="text" inputmode="decimal" autocomplete="off" placeholder="কত টাকা" value="'+E(V.f.a)+'" style="margin-bottom:8px"><input id="vD" type="date" value="'+E(V.f.d)+'" style="margin-bottom:8px"><input id="vN" type="text" maxlength="80" autocomplete="off" placeholder="বিবরণ (না দিলেও চলবে)" value="'+E(V.f.n)+'"><div class="acts"><button class="pr" data-act="vAdd">💾 সেভ করো</button></div></div>';
+ groups.forEach(l=>{const due=l.reduce((s,d)=>s+rem(d),0);
+  h+='<div class="card"><div class="h"><span>👤 '+E(l[0].who)+(l.length>1?" · "+bn(l.length)+" বার":"")+'</span><span>'+(due>0?M(due):"✅ শোধ")+'</span></div>'+l.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(d=>'<div class="vl"><div class="crs"><span>'+bn(d.d.split("-").reverse().join("/"))+(d.n?" · "+E(d.n):"")+'</span><span>দিয়েছি '+M(d.a)+'</span></div>'+d.pays.map(x=>'<div class="crs"><span>↩ '+bn(x.d.split("-").reverse().join("/"))+' ফেরত</span><span>'+M(x.a)+'</span></div>').join("")+'<div class="vr">'+(rem(d)>0?'<input id="vp'+d.id+'" type="text" inputmode="decimal" autocomplete="off" placeholder="ফেরত টাকা"><button class="sm" data-act="vPay" data-id="'+d.id+'">📥 পেলাম</button>':'<span style="flex:1"></span>')+'<button class="sm" data-act="vDel" data-id="'+d.id+'">🗑</button></div></div>').join("")+'</div>'});
+ return h+'<div class="card"><div class="h">পাসওয়ার্ড বদলাও</div>'+pwIn("vNew","নতুন পাসওয়ার্ড")+'<div class="rowb"><button class="sm" data-act="vPass">বদলাও</button></div></div>';
+}
+function vaultSheet(){
+ if(!(window.crypto&&crypto.subtle))return toast("এই ব্রাউজারে গোপন খাতা চলবে না");
+ openSheet({title:"🔒 গোপন ধারের খাতা",secret:true,key:null,salt:null,list:[],f:{who:"",a:"",d:today(),n:""},save(){return false},
+  grab(){if($("#vW"))this.f={who:val("vW"),a:val("vA"),d:val("vD"),n:val("vN")}},paint:vPaint});
+}
+/* hidden entrance: press and hold the title of the personal page */
+let holdT;
+document.addEventListener("pointerdown",e=>{if(e.target.closest("[data-hold]"))holdT=setTimeout(vaultSheet,1500)});
+["pointerup","pointercancel","pointerleave"].forEach(n=>document.addEventListener(n,()=>clearTimeout(holdT),true));
+document.addEventListener("contextmenu",e=>{if(e.target.closest("[data-hold]"))e.preventDefault()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&SH&&SH.secret)closeSheet()});
+
 /* ---------- lock ---------- */
 let LK="";
 function lockUI(){const k=["1","2","3","4","5","6","7","8","9","","0","⌫"];$("#pad").innerHTML=k.map(x=>x?'<button data-act="pk" data-v="'+x+'">'+bn(x)+'</button>':"<span></span>").join("");drawDots()}
@@ -553,6 +597,17 @@ const A={
  partDel(el){D.parts[SH.cat]=parts(SH.cat).filter(p=>p!==el.dataset.v);sv();SH.repaint();render()},
  partAdd(){const v=val("fP").replace(/\s+/g," ").trim();if(!v)return toast("অংশের নাম লেখো");if(parts(SH.cat).some(p=>ikey(p)===ikey(v)))return toast("এই নাম আগেই আছে");D.parts[SH.cat]=parts(SH.cat).concat(v);sv();SH.repaint();render()},
  partReset(){delete D.parts[SH.cat];sv();SH.repaint();render()},
+ async vOpen(){const V=SH,a=val("v1"),isNew=!D.vault;if(V.busy)return;
+  if(isNew){if(a.length<6)return toast("কমপক্ষে ৬টি অক্ষর বা অঙ্ক দাও");if(passNorm(a)!==passNorm(val("v2")))return toast("দুইবার এক রকম হয়নি")}
+  V.busy=true;try{const salt=isNew?crypto.getRandomValues(new Uint8Array(16)):unb(D.vault.salt),key=await vKey(a,salt);
+   if(!isNew)V.list=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:unb(D.vault.iv)},key,unb(D.vault.data))));
+   V.key=key;V.salt=salt;if(isNew)await vWrite(V);else{D.vaultDue=vDue(V.list);sv();render()}if(SH===V)V.repaint()}catch(e){toast("পাসওয়ার্ড ভুল")}V.busy=false},
+ async vAdd(){const V=SH;V.grab();const who=V.f.who.replace(/\s+/g," ").trim(),a=parseFloat(en(V.f.a));if(!who)return toast("নাম লেখো");if(!(a>0))return toast("টাকার অঙ্ক দাও");
+  V.list.push({id:Date.now(),who,a,paid:0,pays:[],d:V.f.d||today(),n:V.f.n.trim()});V.f={who:"",a:"",d:today(),n:""};await vWrite(V);if(SH===V)V.repaint();toast("✅ সেভ হয়েছে")},
+ async vPay(el){const V=SH,d=V.list.find(x=>String(x.id)===el.dataset.id);if(!d)return;const a=parseFloat(en(val("vp"+d.id)));if(!(a>0))return toast("ফেরত টাকার অঙ্ক দাও");if(a>d.a-d.paid)return toast("বাকির চেয়ে বেশি হতে পারে না");
+  V.grab();d.paid+=a;d.pays.push({d:today(),a});await vWrite(V);if(SH===V)V.repaint();toast("✅ সেভ হয়েছে")},
+ async vDel(el){const V=SH;if(!await ask("এই ধারের হিসাবটি মুছবে?")||SH!==V)return;V.grab();V.list=V.list.filter(x=>String(x.id)!==el.dataset.id);await vWrite(V);if(SH===V)V.repaint()},
+ async vPass(){const V=SH,a=val("vNew");if(a.length<6)return toast("কমপক্ষে ৬টি অক্ষর বা অঙ্ক দাও");V.grab();V.salt=crypto.getRandomValues(new Uint8Array(16));V.key=await vKey(a,V.salt);await vWrite(V);if(SH===V)V.repaint();toast("✅ পাসওয়ার্ড বদলেছে")},
  add(){if(S.tab==="debt")debtSheet();else if(needOne())entrySheet(null,S.tab==="cat"?S.cat:null)},
  sf(el){SH.grab&&SH.grab();const k=el.dataset.k,v=el.dataset.v;SH.f[k]=v;if(k==="t")SH.f.c=(v==="exp"?EXP:INC)[0];if(k==="t"||k==="c")SH.f.s="";SH.repaint()},
  shsave(){if(SH&&SH.save()!==false){closeSheet();render()}},
